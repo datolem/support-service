@@ -24,7 +24,14 @@ class Enterprise::Api::V2::BillingController < Api::BaseController
   end
 
   def topup
-    raise NotImplementedError, 'Topup functionality not yet implemented'
+    service = Enterprise::Billing::V2::TopupService.new(account: @account)
+    result = service.create_topup(credits: params[:credits].to_i)
+
+    if result[:success]
+      render json: { success: true, message: result[:message] }
+    else
+      render json: { error: result[:message] }, status: :unprocessable_entity
+    end
   end
 
   def subscribe
@@ -38,7 +45,19 @@ class Enterprise::Api::V2::BillingController < Api::BaseController
   end
 
   def cancel_subscription
-    raise NotImplementedError, 'Cancel subscription functionality not yet implemented'
+    service = Enterprise::Billing::V2::CancelSubscriptionService.new(account: @account)
+    result = service.cancel_subscription
+
+    if result[:success]
+      # Include account ID and updated attributes for frontend store update
+      @account.reload
+      render json: result.merge(
+        id: @account.id,
+        custom_attributes: @account.custom_attributes
+      )
+    else
+      render json: { error: result[:message] }, status: :unprocessable_entity
+    end
   end
 
   def change_pricing_plan
