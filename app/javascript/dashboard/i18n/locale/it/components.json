@@ -1,7 +1,7 @@
 {
   "PAGINATION_FOOTER": {
-    "SHOWING": "Mostrando {startItem} - {endItem} di {totalItems} elementi",
-    "CURRENT_PAGE_INFO": "{currentPage} di {totalPages} pagine"
+    "SHOWING": "Mostrando {startItem} - {endItem} di {totalItems} elemento | Mostrando {startItem} - {endItem} di {totalItems} elementi",
+    "CURRENT_PAGE_INFO": "{currentPage} di {totalPages} pagina | {currentPage} di {totalPages} pagine"
   },
   "COMBOBOX": {
     "PLACEHOLDER": "Seleziona un'opzione...",
