@@ -5,6 +5,7 @@ import NetworkNotification from './components/NetworkNotification.vue';
 import UpdateBanner from './components/app/UpdateBanner.vue';
 import PaymentPendingBanner from './components/app/PaymentPendingBanner.vue';
 import PendingEmailVerificationBanner from './components/app/PendingEmailVerificationBanner.vue';
+import FloatingCallWidget from './components/widgets/FloatingCallWidget.vue';
 import vueActionCable from './helper/actionCable';
 import { useRouter } from 'vue-router';
 import { useStore } from 'dashboard/composables/store';
@@ -18,12 +19,17 @@ import {
   verifyServiceWorkerExistence,
 } from './helper/pushHelper';
 import ReconnectService from 'dashboard/helper/ReconnectService';
+import {
+  getAlertAudio,
+  initOnEvents,
+} from 'shared/helpers/AudioNotificationHelper';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 
 export default {
   name: 'App',
 
   components: {
+    FloatingCallWidget,
     LoadingState,
     NetworkNotification,
     UpdateBanner,
@@ -60,6 +66,8 @@ export default {
       currentUser: 'getCurrentUser',
       authUIFlags: 'getAuthUIFlags',
       accountUIFlags: 'accounts/getUIFlags',
+      hasActiveCall: 'calls/hasActiveCall',
+      hasIncomingCall: 'calls/hasIncomingCall',
     }),
     hideOnOnboardingView() {
       return !isOnOnboardingView(this.$route);
@@ -83,6 +91,21 @@ export default {
     this.setLocale(
       this.uiSettings?.locale || window.chatwootConfig.selectedLocale
     );
+
+    // Prepare dashboard ringtone on first user gesture to unlock AudioContext
+    window.playAudioAlert = window.playAudioAlert || (() => {});
+    const setupDashboardAudio = () => {
+      getAlertAudio('', { type: 'dashboard', alertTone: 'call-ring' }).then(
+        () => {
+          initOnEvents.forEach(evt =>
+            document.removeEventListener(evt, setupDashboardAudio, false)
+          );
+        }
+      );
+    };
+    initOnEvents.forEach(evt =>
+      document.addEventListener(evt, setupDashboardAudio, false)
+    );
   },
   unmounted() {
     if (this.reconnectService) {
@@ -100,6 +123,7 @@ export default {
     setLocale(locale) {
       this.$root.$i18n.locale = locale;
     },
+    // Call widget control and cleanup are handled via Vuex only for MVP
     async initializeAccount() {
       await this.$store.dispatch('accounts/get');
       this.$store.dispatch('setActiveAccount', {
@@ -146,6 +170,8 @@ export default {
     </router-view>
     <WootSnackbarBox />
     <NetworkNotification />
+    <!-- Floating call widget (shows for incoming and active) -->
+    <FloatingCallWidget v-if="hasActiveCall || hasIncomingCall" />
   </div>
   <LoadingState v-else />
 </template>

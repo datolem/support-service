@@ -203,7 +203,14 @@ Rails.application.routes.draw do
             delete :avatar, on: :member
             post :sync_templates, on: :member
             get :health, on: :member
+            if ChatwootApp.enterprise?
+              # Conference operations
+              get :conference_token, on: :member, to: 'voice#conference_token'
+              post :conference, on: :member, to: 'voice#conference_join'
+              delete :conference, on: :member, to: 'voice#conference_leave'
+            end
           end
+
           resources :inbox_members, only: [:create, :show], param: :inbox_id do
             collection do
               delete :destroy
@@ -529,6 +536,7 @@ Rails.application.routes.draw do
   post 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#process_payload'
   get 'webhooks/instagram', to: 'webhooks/instagram#verify'
   post 'webhooks/instagram', to: 'webhooks/instagram#events'
+  # Twilio Voice webhooks follow the twilio namespace routes
 
   namespace :twitter do
     resource :callback, only: [:show]
